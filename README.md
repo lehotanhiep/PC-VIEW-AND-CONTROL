@@ -1,5 +1,14 @@
 # VIEW & CONTROL
 
+<img width="1291" height="140" alt="image" src="https://github.com/user-attachments/assets/28c27a09-4a52-4940-8a24-7527d8a68e68" />
+<img width="1887" height="708" alt="image" src="https://github.com/user-attachments/assets/f757597d-6749-4b47-8ddd-b07f3ab0ae79" />
+<img width="1560" height="462" alt="image" src="https://github.com/user-attachments/assets/f447a0f2-b599-44f6-81f4-115b6084cecc" />
+<img width="1339" height="369" alt="image" src="https://github.com/user-attachments/assets/391de001-4a7d-4377-a910-8917959e36db" />
+<img width="1419" height="862" alt="image" src="https://github.com/user-attachments/assets/882ed8dd-ddcc-4533-84d6-e8d1abb3e338" />
+
+
+
+
 Live Windows hardware monitor, custom fan curve controller, and floating desktop HUD powered by **LibreHardwareMonitor**, **PawnIO**, and **WebView2** (.NET 8 Windows).
 
 ## Features
