@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: transparent; color: #f1f5f9;
+  }
+  .hud-shell {
+    display: flex;
+    flex-direction: column;
+    width: fit-content;
+  }
+  .hud-shell.open-upward {
+    flex-direction: column-reverse;
+  }
+
+  .hud-pill {
+    display: inline-flex; align-items: center; height: 48px;
+    padding: 0 12px 0 14px; gap: 8px;
+    background: linear-gradient(180deg, #171c22 0%, #101418 100%);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 24px;
+    cursor: grab;
+    white-space: nowrap;
+  }
+  .hud-pill.dragging { cursor: grabbing; }
+
+  .metric {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 14px;
+    border-right: 1px solid rgba(255,255,255,0.09);
+    cursor: pointer;
+    transition: background 0.14s;
+  }
+  .metric:hover, .metric.active {
+    background: rgba(255,255,255,0.09);
+  }
+  .metric:last-of-type {
+    border-right: none;
+    padding-right: 6px;
+  }
+
+  .tag {
+    font-weight: 800; font-size: 10.5px; letter-spacing: 0.05em;
+    padding: 3px 7px; border-radius: 6px; flex-shrink: 0;
+  }
+  .cpu  { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .gpu  { background: rgba(162,230,0,0.18);  color: #a2e600; }
+  .ram  { background: rgba(244,114,182,0.18); color: #f472b6; }
+  .net  { background: rgba(192,132,252,0.18); color: #c084fc; }
+  .disk { background: rgba(251,146,60,0.18);  color: #fb923c; }
+
+  .info {
+    display: flex; flex-direction: column; justify-content: center;
+    line-height: 1.18;
+    min-width: 82px;
+  }
+  .info.wide { min-width: 96px; }
+  .val {
+    font-size: 12px; font-weight: 700; color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+  }
+  .sub {
+    font-size: 10.5px; color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .spark-wrap {
+    position: relative;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  canvas.spark {
+    display: block;
+    height: 28px;
+  }
+
+  .panel-btn {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(255,255,255,0.07); color: #cbd5e1;
+    border: 1px solid rgba(255,255,255,0.14);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer; flex-shrink: 0;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .panel-btn:hover {
+    background: rgba(162,230,0,0.18);
+    color: #a2e600;
+    border-color: rgba(162,230,0,0.55);
+  }
+
+  .detail-drawer {
+    display: none;
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px 14px;
+    background: linear-gradient(180deg, #161b22 0%, #0f1318 100%);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .hud-shell.open-upward .detail-drawer {
+    margin-top: 0;
+    margin-bottom: 6px;
+  }
+  .detail-drawer.visible {
+    display: block;
+  }
+
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 10px;
+  }
+  .drawer-title-wrap {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .drawer-title {
+    font-size: 13px; font-weight: 700; color: #f8fafc;
+  }
+  .drawer-legend {
+    display: flex; align-items: center; gap: 12px; font-size: 11px; color: #cbd5e1;
+  }
+  .legend-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px;
+  }
+
+  .big-graph-box {
+    position: relative;
+    width: 100%;
+    height: 112px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 4px;
+    margin-bottom: 8px;
+  }
+  canvas#bigGraph {
+    width: 100%;
+    height: 102px;
+    display: block;
+  }
+
+  .device-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .dev-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .dev-card.primary {
+    border-color: rgba(162,230,0,0.42);
+    background: rgba(162,230,0,0.055);
+  }
+  .dev-name {
+    font-size: 11.5px; font-weight: 700; color: #f8fafc;
+    margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .dev-badge {
+    font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: rgba(162,230,0,0.18); color: #a2e600; flex-shrink: 0;
+  }
+  .dev-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px 8px;
+    font-size: 11px;
+  }
+  .kv {
+    display: flex; flex-direction: column;
+  }
+  .kv span:first-child {
+    font-size: 9.5px; color: #94a3b8;
+  }
+  .kv span:last-child {
+    font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+  <div class="hud-shell" id="hudShell">
+    <div class="hud-pill" id="hudPill">
+      <div class="metric" data-cat="cpu">
+        <span class="tag cpu">CPU</span>
+        <div class="info">
+          <span class="val" id="cpuVal">--% · --°C</span>
+          <span class="sub" id="cpuSub">--W · --GHz</span>
+        </div>
+        <div class="spark-wrap"><canvas class="spark" id="spCpu" width="68" height="28"></canvas></div>
+      </div>
+
+      <div class="metric" data-cat="gpu">
+        <span class="tag gpu">GPU</span>
+        <div class="info">
+          <span class="val" id="gpuVal">--% · --°C</span>
+          <span class="sub" id="gpuSub">--GB · --W</span>
+        </div>
+        <div class="spark-wrap"><canvas class="spark" id="spGpu" width="68" height="28"></canvas></div>
+      </div>
+
+      <div class="metric" data-cat="ram">
+        <span class="tag ram">RAM</span>
+        <div class="info">
+          <span class="val" id="ramVal">--%</span>
+          <span class="sub" id="ramSub">-- / -- GB</span>
+        </div>
+        <div class="spark-wrap"><canvas class="spark" id="spRam" width="54" height="28"></canvas></div>
+      </div>
+
+      <div class="metric" data-cat="net">
+        <span class="tag net">NET</span>
+        <div class="info wide">
+          <span class="val" id="netVal">↓ 0.00 MB/s</span>
+          <span class="sub" id="netSub">↑ 0.00 MB/s</span>
+        </div>
+        <div class="spark-wrap"><canvas class="spark" id="spNet" width="68" height="28"></canvas></div>
+      </div>
+
+      <div class="metric" data-cat="disk">
+        <span class="tag disk">DISK</span>
+        <div class="info wide">
+          <span class="val" id="diskVal">0% · --°C</span>
+          <span class="sub" id="diskSub">R 0 / W 0 MB/s</span>
+        </div>
+        <div class="spark-wrap"><canvas class="spark" id="spDisk" width="68" height="28"></canvas></div>
+      </div>
+
+      <button class="panel-btn" id="panelBtn" onpointerdown="event.stopPropagation()" title="Show / Hide Control Panel">⚙</button>
+    </div>
+
+    <div class="detail-drawer" id="detailDrawer">
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <span class="tag cpu" id="drawerBadge">CPU</span>
+          <div class="drawer-title" id="drawerTitle">Hardware Details</div>
+        </div>
+        <div class="drawer-legend" id="drawerLegend"></div>
+      </div>
+
+      <div class="big-graph-box">
+        <canvas id="bigGraph" width="880" height="102"></canvas>
+      </div>
+
+      <div class="device-cards" id="deviceCards"></div>
+    </div>
+  </div>
+
+<script>
+  const HUD_I18N = {
+    en: {
+      panelTitle: 'Show / Hide Control Panel',
+      cpuLoad: 'CPU Load',
+      gpuLoad: 'GPU Load',
+      temp: 'Temp',
+      ramPct: 'RAM (%)',
+      downSpeed: 'Download (MB/s)',
+      upSpeed: 'Upload (MB/s)',
+      activity: 'Activity (%)',
+      power: 'Power',
+      clock: 'Clock',
+      primary: 'PRIMARY',
+      gpuTitle: (n) => `GPU (${n} device${n > 1 ? 's' : ''})`,
+      load: 'Load',
+      ramTitle: 'System Memory (RAM)',
+      usage: 'Usage',
+      used: 'Used',
+      free: 'Free',
+      total: 'Total',
+      netTitle: 'Network',
+      download: 'Download',
+      upload: 'Upload',
+      peakDown: 'Peak Down',
+      peakUp: 'Peak Up',
+      diskTitle: (n) => `Storage (${n} drive${n > 1 ? 's' : ''})`,
+      read: 'Read',
+      write: 'Write'
+    },
+    vi: {
+      panelTitle: 'Ẩn / Hiện bảng điều khiển chính',
+      cpuLoad: 'Tải CPU',
+      gpuLoad: 'Tải GPU',
+      temp: 'Nhiệt độ',
+      ramPct: 'RAM (%)',
+      downSpeed: 'Tải xuống (MB/s)',
+      upSpeed: 'Tải lên (MB/s)',
+      activity: 'Hoạt động (%)',
+      power: 'Công suất',
+      clock: 'Xung nhịp',
+      primary: 'CHÍNH',
+      gpuTitle: (n) => `GPU (${n} thiết bị)`,
+      load: 'Tải',
+      ramTitle: 'Bộ nhớ RAM',
+      usage: 'Sử dụng',
+      used: 'Đã dùng',
+      free: 'Còn trống',
+      total: 'Tổng RAM',
+      netTitle: 'Mạng (Network)',
+      download: 'Tải xuống',
+      upload: 'Tải lên',
+      peakDown: 'Đỉnh Down',
+      peakUp: 'Đỉnh Up',
+      diskTitle: (n) => `Ổ cứng (${n} ổ)`,
+      read: 'Đọc',
+      write: 'Ghi'
+    }
+  };
+
+  let hudLang = 'en';
+  function ht() {
+    return HUD_I18N[hudLang] || HUD_I18N.en;
+  }
+
+  const MAX_SAMPLES = 60;
+  const hist = {
+    cpu: Array(MAX_SAMPLES).fill(0),
+    cpuTemp: Array(MAX_SAMPLES).fill(0),
+    gpu: Array(MAX_SAMPLES).fill(0),
+    gpuTemp: Array(MAX_SAMPLES).fill(0),
+    ram: Array(MAX_SAMPLES).fill(0),
+    netDown: Array(MAX_SAMPLES).fill(0),
+    netUp: Array(MAX_SAMPLES).fill(0),
+    disk: Array(MAX_SAMPLES).fill(0),
+    diskTemp: Array(MAX_SAMPLES).fill(0)
+  };
+
+  let latestData = null;
+  let activeCat = null;
+  let closeTimer = null;
+
+  function pushSample(arr, val) {
+    arr.push(Number.isFinite(val) ? val : 0);
+    if (arr.length > MAX_SAMPLES) arr.shift();
+  }
+
+  function tempColor(temp, defaultColor) {
+    if (temp >= 85) return '#ef4444';
+    if (temp >= 72) return '#f59e0b';
+    return defaultColor;
+  }
+
+  function drawDynamicSpark(canvasId, series, strokeColor, minScaleMax = 20, forceCeiling = null, secSeries = null, secColor = '#38bdf8') {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const recent = series.slice(-36);
+    const recentSec = secSeries ? secSeries.slice(-36) : null;
+    const allVals = recentSec ? [...recent, ...recentSec] : recent;
+    const peak = Math.max(...allVals, 0.1);
+    const ceiling = forceCeiling !== null ? forceCeiling : Math.max(minScaleMax, peak * 1.25);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(h * 0.5) + 0.5);
+    ctx.lineTo(w, Math.round(h * 0.5) + 0.5);
+    ctx.stroke();
+
+    const step = w / Math.max(1, recent.length - 1);
+    const toY = v => {
+      const ratio = Math.min(1, Math.max(0, v / ceiling));
+      return (h - 3) - ratio * (h - 7);
+    };
+
+    ctx.beginPath();
+    recent.forEach((v, i) => {
+      const x = i * step, y = toY(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, strokeColor + '44');
+    grad.addColorStop(1, strokeColor + '05');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    if (recentSec) {
+      ctx.beginPath();
+      recentSec.forEach((v, i) => {
+        const x = i * step, y = toY(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = secColor;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    }
+
+    const lastVal = recent[recent.length - 1] ?? 0;
+    const lastY = toY(lastVal);
+    ctx.beginPath();
+    ctx.arc(w - 2.5, lastY, 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = strokeColor;
+    ctx.fill();
+  }
+
+  function drawBigDetailGraph(cat) {
+    const canvas = document.getElementById('bigGraph');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const targetW = Math.max(300, Math.floor((rect.width || 860) * dpr));
+    const targetH = Math.max(85, Math.floor(102 * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const t = ht();
+    let primary = hist.cpu, secondary = hist.cpuTemp;
+    let pColor = '#38bdf8', sColor = '#f59e0b';
+    let pLabel = `${t.cpuLoad} (%)`, sLabel = `${t.temp} (°C)`;
+    let fixedCeiling = 100;
+
+    if (cat === 'gpu') {
+      primary = hist.gpu; secondary = hist.gpuTemp;
+      pColor = '#a2e600'; sColor = '#f59e0b';
+      pLabel = `${t.gpuLoad} (%)`; sLabel = `${t.temp} (°C)`;
+      fixedCeiling = 100;
+    } else if (cat === 'ram') {
+      primary = hist.ram; secondary = null;
+      pColor = '#f472b6';
+      pLabel = t.ramPct; sLabel = '';
+      fixedCeiling = 100;
+    } else if (cat === 'net') {
+      primary = hist.netDown; secondary = hist.netUp;
+      pColor = '#c084fc'; sColor = '#38bdf8';
+      pLabel = t.downSpeed; sLabel = t.upSpeed;
+      fixedCeiling = null;
+    } else if (cat === 'disk') {
+      primary = hist.disk; secondary = hist.diskTemp;
+      pColor = '#fb923c'; sColor = '#38bdf8';
+      pLabel = t.activity; sLabel = `${t.temp} (°C)`;
+      fixedCeiling = 100;
+    }
+
+    const legendEl = document.getElementById('drawerLegend');
+    const pCur = (primary[primary.length - 1] ?? 0).toFixed(cat === 'net' ? 2 : 1);
+    const sCur = secondary ? (secondary[secondary.length - 1] ?? 0).toFixed(cat === 'net' ? 2 : 1) : '';
+    legendEl.innerHTML =
+      `<span><i class="legend-dot" style="background:${pColor}"></i>${pLabel}: <b>${pCur}</b></span>` +
+      (secondary ? `<span><i class="legend-dot" style="background:${sColor}"></i>${sLabel}: <b>${sCur}</b></span>` : '');
+
+    const allVals = secondary ? [...primary, ...secondary] : primary;
+    const peak = Math.max(...allVals, 0.5);
+    const ceiling = fixedCeiling !== null ? fixedCeiling : Math.max(1, peak * 1.25);
+
+    const padLeft = 36 * dpr, padRight = 10 * dpr, padTop = 10 * dpr, padBot = 14 * dpr;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBot;
+
+    ctx.font = `${10 * dpr}px Segoe UI, sans-serif`;
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    [0, 0.5, 1].forEach(ratio => {
+      const y = padTop + plotH * (1 - ratio);
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, Math.round(y) + 0.5);
+      ctx.lineTo(w - padRight, Math.round(y) + 0.5);
+      ctx.stroke();
+
+      const labelVal = ceiling * ratio;
+      const txt = fixedCeiling === 100 ? `${Math.round(labelVal)}` : labelVal.toFixed(1);
+      ctx.fillText(txt, padLeft - 6 * dpr, y);
+    });
+
+    const step = plotW / Math.max(1, primary.length - 1);
+    const toY = v => {
+      const r = Math.min(1, Math.max(0, v / ceiling));
+      return padTop + plotH * (1 - r);
+    };
+
+    ctx.beginPath();
+    primary.forEach((v, i) => {
+      const x = padLeft + i * step, y = toY(v);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = pColor;
+    ctx.lineWidth = 2.2 * dpr;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.lineTo(padLeft + plotW, padTop + plotH);
+    ctx.lineTo(padLeft, padTop + plotH);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+    grad.addColorStop(0, pColor + '44');
+    grad.addColorStop(1, pColor + '04');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    if (secondary) {
+      ctx.beginPath();
+      secondary.forEach((v, i) => {
+        const x = padLeft + i * step, y = toY(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = sColor;
+      ctx.lineWidth = 1.8 * dpr;
+      ctx.stroke();
+    }
+  }
+
+  function renderDetailDrawer() {
+    if (!activeCat || !latestData) return;
+    const t = ht();
+    const d = latestData;
+    const badge = document.getElementById('drawerBadge');
+    const title = document.getElementById('drawerTitle');
+    const cardsEl = document.getElementById('deviceCards');
+
+    badge.className = `tag ${activeCat}`;
+    badge.textContent = activeCat.toUpperCase();
+
+    if (activeCat === 'cpu') {
+      title.textContent = d.cpu?.name || 'CPU';
+      cardsEl.innerHTML = `
+        <div class="dev-card primary">
+          <div class="dev-grid">
+            <div class="kv"><span>${t.cpuLoad}</span><span>${d.cpu.load}%</span></div>
+            <div class="kv"><span>${t.temp}</span><span>${d.cpu.temp > 0 ? d.cpu.temp + ' °C' : '--'}</span></div>
+            <div class="kv"><span>${t.power}</span><span>${d.cpu.power} W</span></div>
+            <div class="kv"><span>${t.clock}</span><span>${d.cpu.clock} GHz</span></div>
+          </div>
+        </div>`;
+    } else if (activeCat === 'gpu') {
+      const gpus = Array.isArray(d.gpu?.devices) && d.gpu.devices.length > 0
+        ? d.gpu.devices
+        : [{ id: d.gpu.id, name: d.gpu.name, temp: d.gpu.temp, load: d.gpu.load, power: d.gpu.power, vramUsed: d.gpu.vramUsed, vramTotal: d.gpu.vramTotal }];
+      title.textContent = t.gpuTitle(gpus.length);
+      cardsEl.innerHTML = gpus.map(g => {
+        const isPrimary = g.id === d.gpu.id || gpus.length === 1;
+        return `
+          <div class="dev-card ${isPrimary ? 'primary' : ''}">
+            <div class="dev-name">
+              <span>${g.name}</span>
+              ${isPrimary ? `<span class="dev-badge">${t.primary}</span>` : ''}
+            </div>
+            <div class="dev-grid">
+              <div class="kv"><span>${t.load}</span><span>${g.load ?? 0}%</span></div>
+              <div class="kv"><span>${t.temp}</span><span>${(g.temp ?? 0) > 0 ? g.temp + ' °C' : '--'}</span></div>
+              <div class="kv"><span>VRAM</span><span>${g.vramUsed ?? 0}/${g.vramTotal ?? 0} GB</span></div>
+              <div class="kv"><span>${t.power}</span><span>${(g.power ?? 0) > 0 ? g.power + ' W' : '--'}</span></div>
+            </div>
+          </div>`;
+      }).join('');
+    } else if (activeCat === 'ram') {
+      title.textContent = t.ramTitle;
+      const freeGB = Math.max(0, (d.ram.totalGB - d.ram.usedGB)).toFixed(1);
+      cardsEl.innerHTML = `
+        <div class="dev-card primary">
+          <div class="dev-grid">
+            <div class="kv"><span>${t.usage}</span><span>${d.ram.load}%</span></div>
+            <div class="kv"><span>${t.used}</span><span>${d.ram.usedGB} GB</span></div>
+            <div class="kv"><span>${t.free}</span><span>${freeGB} GB</span></div>
+            <div class="kv"><span>${t.total}</span><span>${d.ram.totalGB} GB</span></div>
+          </div>
+        </div>`;
+    } else if (activeCat === 'net') {
+      title.textContent = t.netTitle;
+      cardsEl.innerHTML = `
+        <div class="dev-card primary">
+          <div class="dev-grid">
+            <div class="kv"><span>${t.download}</span><span>↓ ${d.net.downMBs.toFixed(2)} MB/s</span></div>
+            <div class="kv"><span>${t.upload}</span><span>↑ ${d.net.upMBs.toFixed(2)} MB/s</span></div>
+            <div class="kv"><span>${t.peakDown}</span><span>${Math.max(...hist.netDown).toFixed(2)} MB/s</span></div>
+            <div class="kv"><span>${t.peakUp}</span><span>${Math.max(...hist.netUp).toFixed(2)} MB/s</span></div>
+          </div>
+        </div>`;
+    } else if (activeCat === 'disk') {
+      const drives = Array.isArray(d.disk?.drives) ? d.disk.drives : [];
+      title.textContent = t.diskTitle(drives.length);
+      cardsEl.innerHTML = drives.map(dr => `
+        <div class="dev-card ${dr.id === d.disk.id ? 'primary' : ''}">
+          <div class="dev-name"><span>${dr.name}</span>${dr.id === d.disk.id ? `<span class="dev-badge">${t.primary}</span>` : ''}</div>
+          <div class="dev-grid">
+            <div class="kv"><span>${t.temp}</span><span>${dr.temp > 0 ? dr.temp + ' °C' : '--'}</span></div>
+            <div class="kv"><span>${t.load}</span><span>${dr.load ?? 0}%</span></div>
+            <div class="kv"><span>${t.read}</span><span>${dr.readMBs ?? 0} MB/s</span></div>
+            <div class="kv"><span>${t.write}</span><span>${dr.writeMBs ?? 0} MB/s</span></div>
+          </div>
+        </div>`).join('');
+    }
+
+    drawBigDetailGraph(activeCat);
+  }
+
+  let lastSentW = 0, lastSentH = 0;
+  function syncHudBounds() {
+    const shell = document.getElementById('hudShell');
+    const pill = document.getElementById('hudPill');
+    if (!shell || !pill || !window.chrome?.webview) return;
+
+    const pillW = Math.ceil(pill.getBoundingClientRect().width);
+    const totalH = activeCat ? Math.ceil(shell.getBoundingClientRect().height) : 48;
+    if (Math.abs(pillW - lastSentW) > 2 || Math.abs(totalH - lastSentH) > 2) {
+      lastSentW = pillW;
+      lastSentH = totalH;
+      window.chrome.webview.postMessage({ type: 'resizeHud', width: pillW, height: totalH });
+    }
+  }
+
+  function openCategory(cat) {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    const changed = activeCat !== cat;
+    activeCat = cat;
+
+    document.querySelectorAll('.metric').forEach(m => {
+      m.classList.toggle('active', m.dataset.cat === cat);
+    });
+    const drawer = document.getElementById('detailDrawer');
+    drawer.classList.add('visible');
+    if (changed) renderDetailDrawer();
+    requestAnimationFrame(syncHudBounds);
+  }
+
+  function scheduleCloseDrawer() {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      activeCat = null;
+      document.querySelectorAll('.metric').forEach(m => m.classList.remove('active'));
+      document.getElementById('detailDrawer').classList.remove('visible');
+      syncHudBounds();
+    }, 180);
+  }
+
+  document.querySelectorAll('.metric').forEach(el => {
+    el.addEventListener('pointerenter', () => openCategory(el.dataset.cat));
+  });
+
+  const shell = document.getElementById('hudShell');
+  shell.addEventListener('pointerenter', () => {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+  });
+  shell.addEventListener('pointerleave', scheduleCloseDrawer);
+
+  const pill = document.getElementById('hudPill');
+  let isDragging = false;
+  let lastScreenX = 0;
+  let lastScreenY = 0;
+
+  pill.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('#panelBtn')) return;
+    isDragging = true;
+    lastScreenX = e.screenX;
+    lastScreenY = e.screenY;
+    pill.classList.add('dragging');
+    pill.setPointerCapture(e.pointerId);
+  });
+
+  pill.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = Math.round(e.screenX - lastScreenX);
+    const dy = Math.round(e.screenY - lastScreenY);
+    if (dx !== 0 || dy !== 0) {
+      lastScreenX += dx;
+      lastScreenY += dy;
+      window.chrome?.webview?.postMessage({ type: 'moveHudBy', dx, dy });
+    }
+  });
+
+  function stopDrag(e) {
+    if (!isDragging) return;
+    isDragging = false;
+    pill.classList.remove('dragging');
+    try { pill.releasePointerCapture(e.pointerId); } catch {}
+  }
+  pill.addEventListener('pointerup', stopDrag);
+  pill.addEventListener('pointercancel', stopDrag);
+
+  document.getElementById('panelBtn').addEventListener('click', () => {
+    window.chrome?.webview?.postMessage({ type: 'toggleMainWindow' });
+  });
+
+  window.addEventListener('load', () => setTimeout(syncHudBounds, 80));
+
+  window.chrome?.webview?.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (msg?.type === 'setLanguage') {
+      hudLang = msg.lang === 'vi' ? 'vi' : 'en';
+      document.documentElement.lang = hudLang;
+      document.getElementById('panelBtn').title = ht().panelTitle;
+      if (activeCat) renderDetailDrawer();
+      return;
+    }
+    if (msg?.type === 'hudPlacement') {
+      document.getElementById('hudShell').classList.toggle('open-upward', Boolean(msg.openUpward));
+      return;
+    }
+
+    if (msg?.type === 'telemetry' && msg.data) {
+      const d = msg.data;
+      latestData = d;
+
+      const cpuEl = document.getElementById('cpuVal');
+      cpuEl.textContent = `${d.cpu.load}% · ${d.cpu.temp > 0 ? d.cpu.temp + '°C' : '--°C'}`;
+      cpuEl.style.color = tempColor(d.cpu.temp, '#f8fafc');
+      document.getElementById('cpuSub').textContent = `${d.cpu.power}W · ${d.cpu.clock}GHz`;
+
+      const gpuEl = document.getElementById('gpuVal');
+      gpuEl.textContent = `${d.gpu.load}% · ${d.gpu.temp > 0 ? d.gpu.temp + '°C' : '--°C'}`;
+      gpuEl.style.color = tempColor(d.gpu.temp, '#f8fafc');
+      document.getElementById('gpuSub').textContent = `${d.gpu.vramUsed}GB · ${d.gpu.power}W`;
+
+      if (d.ram) {
+        document.getElementById('ramVal').textContent = `${d.ram.load}%`;
+        document.getElementById('ramSub').textContent = `${d.ram.usedGB}/${d.ram.totalGB} GB`;
+        pushSample(hist.ram, d.ram.load);
+      }
+
+      document.getElementById('netVal').textContent = `↓ ${d.net.downMBs.toFixed(2)} MB/s`;
+      document.getElementById('netSub').textContent = `↑ ${d.net.upMBs.toFixed(2)} MB/s`;
+
+      const diskTempStr = d.disk.temp > 0 ? `${d.disk.temp}°C` : 'N/A';
+      document.getElementById('diskVal').textContent = `${d.disk.active}% · ${diskTempStr}`;
+      document.getElementById('diskSub').textContent = `R ${d.disk.readMBs} / W ${d.disk.writeMBs} MB/s`;
+
+      pushSample(hist.cpu, d.cpu.load);
+      pushSample(hist.cpuTemp, d.cpu.temp);
+      pushSample(hist.gpu, d.gpu.load);
+      pushSample(hist.gpuTemp, d.gpu.temp);
+      pushSample(hist.netDown, d.net.downMBs);
+      pushSample(hist.netUp, d.net.upMBs);
+      pushSample(hist.disk, d.disk.active);
+      pushSample(hist.diskTemp, d.disk.temp);
+
+      drawDynamicSpark('spCpu', hist.cpu, tempColor(d.cpu.temp, '#38bdf8'), 25, Math.max(...hist.cpu) > 25 ? 100 : null);
+      drawDynamicSpark('spGpu', hist.gpu, tempColor(d.gpu.temp, '#a2e600'), 25, Math.max(...hist.gpu) > 25 ? 100 : null);
+      drawDynamicSpark('spRam', hist.ram, '#f472b6', 100, 100);
+      drawDynamicSpark('spNet', hist.netDown, '#c084fc', 0.5, null, hist.netUp, '#38bdf8');
+      drawDynamicSpark('spDisk', hist.disk, '#fb923c', 20, Math.max(...hist.disk) > 20 ? 100 : null);
+
+      if (activeCat) {
+        renderDetailDrawer();
+      }
+      syncHudBounds();
+    }
+  });
+</script>
+</body>
+</html>

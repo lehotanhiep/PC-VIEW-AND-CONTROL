@@ -1,0 +1,9 @@
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\VIEW & CONTROL.pdb
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\app.ico
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\wwwroot\hud.html
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\wwwroot\index.html
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\wwwroot\logo.png
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\Microsoft.Web.WebView2.Core.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\Microsoft.Web.WebView2.WinForms.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\Microsoft.Web.WebView2.Wpf.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\dist\VIEW & CONTROL.exe

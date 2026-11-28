@@ -1,0 +1,43 @@
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\app.ico
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\runtimes\win-x64\native\WebView2Loader.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\wwwroot\hud.html
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\wwwroot\index.html
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\wwwroot\logo.png
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\VIEW & CONTROL.exe
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\VIEW & CONTROL.deps.json
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\VIEW & CONTROL.runtimeconfig.json
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\VIEW & CONTROL.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\VIEW & CONTROL.pdb
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\BlackSharp.Core.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\DiskInfoToolkit.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\HidSharp.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\LibreHardwareMonitorLib.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Mono.Posix.NETStandard.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\RAMSPDToolkit-NDD.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.CodeDom.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.Diagnostics.EventLog.Messages.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.Diagnostics.EventLog.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.IO.Ports.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.Management.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.ServiceProcess.ServiceController.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\System.Threading.AccessControl.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\WebView2Loader.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\MonoPosixHelper.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\libMonoPosixHelper.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.Core.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.WinForms.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.Wpf.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.Core.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.WinForms.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\bin\Release\net8.0-windows\win-x64\Microsoft.Web.WebView2.Wpf.xml
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.csproj.AssemblyReference.cache
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.AssemblyInfoInputs.cache
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.AssemblyInfo.cs
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.csproj.CoreCompileInputs.cache
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFan.05E456B7.Up2Date
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\VIEW & CONTROL.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\refint\VIEW & CONTROL.dll
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\VIEW & CONTROL.pdb
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\CleanFanControl.genruntimeconfig.cache
+C:\Users\Leo-Workstation-01\Downloads\VIEW_AND_CONTROL_GitHub_Clean\VIEW_AND_CONTROL_PawnIO_HUD\obj\Release\net8.0-windows\win-x64\ref\VIEW & CONTROL.dll

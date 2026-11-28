@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VIEW &amp; CONTROL — Live PC Monitor &amp; Fan Control</title>
+<link rel="icon" type="image/png" href="logo.png" />
+<style>
+  :root {
+    --bg: #1e1e1e;
+    --card-curve: #36515e;
+    --card-fan-active: #60727e;
+    --card-fan-idle: #34393e;
+    --accent: #a2e600;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 16px 22px 80px; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: #25282c; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 10px 16px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .telemetry-strip { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  .tag { font-weight: 700; font-size: 11px; padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
+  .cpu { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .gpu { background: rgba(162,230,0,0.18); color: #a2e600; }
+  .ram { background: rgba(244,114,182,0.18); color: #f472b6; }
+  .net { background: rgba(192,132,252,0.18); color: #c084fc; }
+  .disk { background: rgba(251,146,60,0.18); color: #fb923c; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hud-btn {
+    background: rgba(162,230,0,0.16); color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .hud-btn.secondary {
+    background: #2b3036; color: #cbd5e1; border-color: rgba(255,255,255,0.16);
+  }
+  .hud-btn.secondary:hover {
+    border-color: rgba(255,255,255,0.35); color: #fff;
+  }
+  .hud-btn.secondary.active {
+    background: rgba(162,230,0,0.16); color: var(--accent); border-color: var(--accent);
+  }
+  .lang-switch {
+    display: inline-flex; align-items: center; background: #1d2024;
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 2px;
+  }
+  .lang-opt {
+    border: none; background: transparent; color: #94a3b8;
+    font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+  }
+  .lang-opt.active {
+    background: var(--accent); color: #111;
+  }
+  .pawn-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45);
+    cursor: pointer;
+  }
+  .pawn-badge.ok {
+    background: rgba(34,197,94,0.16); color: #86efac; border-color: rgba(34,197,94,0.45);
+    cursor: default;
+  }
+
+  .section-title { font-size: 16px; font-weight: 600; margin: 18px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .section-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+  .grid-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 18px 14px; }
+  .fan-wrapper { position: relative; padding-bottom: 12px; }
+  .fan-card {
+    background: var(--card-fan-active); border-radius: 16px; padding: 12px 14px 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3); transition: background 0.2s;
+  }
+  .fan-card.idle { background: var(--card-fan-idle); }
+  .fan-top { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.5); padding-bottom: 6px; margin-bottom: 10px; }
+  .fan-card.idle .fan-top { border-bottom-color: rgba(255,255,255,0.18); }
+  .fan-name { flex: 1; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fan-mid { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .toggle { width: 34px; height: 18px; border-radius: 99px; background: #525860; position: relative; cursor: pointer; flex-shrink: 0; }
+  .toggle.on { background: var(--accent); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #1e1e1e; transition: transform 0.15s; }
+  .toggle.on::after { transform: translateX(16px); }
+  .select-box { flex: 1; min-width: 0; }
+  .select-label { font-size: 11px; color: var(--accent); display: block; margin-bottom: 3px; font-weight: 500; }
+  .fan-card .select-label { color: rgba(255,255,255,0.65); font-size: 10px; }
+  select {
+    width: 100%; background: #262a2e; color: #fff; border: none;
+    border-bottom: 1px solid var(--accent); border-radius: 4px 4px 0 0;
+    font-size: 12px; padding: 5px 6px; outline: none; cursor: pointer;
+  }
+  .fan-card select { border-bottom-color: rgba(255,255,255,0.55); background: #2b3137; }
+  .fan-card.idle select { border-bottom-style: dashed; border-bottom-color: rgba(255,255,255,0.25); color: #cbd5e1; }
+  select option, select optgroup { background: #23272b; color: #fff; padding: 6px; }
+  select optgroup { color: #a2e600; font-weight: 700; }
+  .fan-bot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .fan-badge {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    background: #232629; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 7px; padding: 2px 9px; font-size: 11px; color: #cbd5e1; white-space: nowrap;
+  }
+
+  .grid-curves { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .curve-card {
+    background: var(--card-curve); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.34); display: flex; flex-direction: column;
+  }
+  .curve-head { padding: 14px 14px 6px; }
+  .curve-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .curve-title-input {
+    flex: 1; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.65);
+    color: #fff; font-size: 14px; font-weight: 600; padding-bottom: 4px; outline: none; user-select: text;
+  }
+  .del-curve-btn {
+    background: none; border: none; color: rgba(255,255,255,0.5); font-size: 15px; cursor: pointer; padding: 2px 6px;
+  }
+  .del-curve-btn:hover { color: #fca5a5; }
+  .curve-stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px 4px; }
+  .edit-btn { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 13px; cursor: pointer; }
+  canvas.mini-curve { width: 100%; height: 72px; display: block; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #232323; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+    width: 100%; max-width: 720px; padding: 22px 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+  .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .modal-name {
+    flex: 1; max-width: 320px; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.7);
+    color: #fff; font-size: 16px; padding: 4px 0; outline: none; user-select: text;
+  }
+  #editorCanvas { width: 100%; height: 340px; background: #1e1e1e; display: block; cursor: crosshair; }
+  .modal-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 12px; }
+  .btn-ok { background: var(--accent); color: #111; border: none; border-radius: 6px; padding: 8px 24px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .btn-cancel { background: #647c8a; color: #fff; border: none; border-radius: 6px; padding: 8px 20px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .add-curve-btn {
+    background: var(--accent); color: #111; border: none; border-radius: 999px;
+    padding: 5px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .empty-banner {
+    background: #26292d; border: 1px dashed rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 18px; color: #cbd5e1; font-size: 13px;
+  }
+
+  .sensor-modal { max-width: 680px; }
+  .sensor-header {
+    display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; margin-bottom: 18px;
+  }
+  .sensor-cols {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px;
+  }
+  .sensor-group-title {
+    font-size: 13px; font-weight: 600; color: #e2e8f0; text-decoration: underline;
+    margin-bottom: 12px; display: block;
+  }
+  .chk-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 11px; font-size: 13px; color: #e2e8f0; cursor: pointer;
+  }
+  .chk-row.indent { margin-left: 22px; }
+  .chk-row input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: #647c8a; cursor: pointer;
+  }
+  .interval-box {
+    display: inline-flex; flex-direction: column; margin-left: 10px; font-size: 11px; color: #94a3b8;
+  }
+  .interval-ctrl {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.5); padding-bottom: 2px; margin-top: 2px;
+    color: #fff; font-size: 12px;
+  }
+  .step-btn {
+    background: none; border: none; color: var(--accent); font-weight: 800; font-size: 14px; cursor: pointer; padding: 0 4px;
+  }
+  .pref-select-group { margin-bottom: 14px; }
+  .pref-select-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="telemetry-strip">
+      <img src="logo.png" alt="Logo" style="width:32px;height:32px;border-radius:8px;object-fit:cover;flex-shrink:0;" />
+      <div><span class="tag cpu">CPU</span><span id="cpuSummary">--% · --°C · --W · --GHz</span></div>
+      <div><span class="tag gpu">GPU</span><span id="gpuSummary">--% · --°C · --GB · --W</span></div>
+      <div><span class="tag ram">RAM</span><span id="ramSummary">--% · --/-- GB</span></div>
+      <div><span class="tag net">NET</span><span id="netSummary">↓ 0.00 / ↑ 0.00 MB/s</span></div>
+      <div><span class="tag disk">DISK</span><span id="diskSummary">0% · --°C · R 0 / W 0 MB/s</span></div>
+    </div>
+    <div class="top-actions">
+      <div class="lang-switch" title="Language / Ngôn ngữ">
+        <button type="button" class="lang-opt active" id="langEnBtn" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-opt" id="langViBtn" onclick="setLanguage('vi')">VI</button>
+      </div>
+      <button class="hud-btn secondary" id="autoStartBtn" onclick="toggleAutoStart()">🚀 Start with Windows: OFF</button>
+      <button class="hud-btn secondary" id="sensorSettingsBtn" onclick="openSensorSettings()">⚙ Sensor settings</button>
+      <button class="hud-btn secondary" id="diagBtn" onclick="postHost({ type: 'dumpHardware' })">🔍 Diagnostics</button>
+      <button class="pawn-badge" id="pawnBtn" onclick="installPawnIo()">
+        ⚠ PawnIO: Not installed (Click to install)
+      </button>
+      <button class="hud-btn secondary active" id="mainPinBtn" onclick="toggleHudTopMost()">HUD Pin: ON</button>
+      <button class="hud-btn" id="toggleHudBtn" onclick="toggleFloatingHud()">Show / Hide HUD</button>
+      <button class="hud-btn secondary" id="exitAppBtn" style="border-color:rgba(239,68,68,0.45);color:#fca5a5" onclick="postHost({ type: 'exitApp' })" title="Exit application">✕ Exit</button>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span id="secControlsTitle">Controls</span>
+    <span class="section-sub" id="fanCountLabel">Reading hardware sensors...</span>
+  </div>
+  <div class="grid-controls" id="controlsGrid">
+    <div class="empty-banner" id="emptyLoadingBanner">Connecting to LibreHardwareMonitor (PawnIO)...</div>
+  </div>
+
+  <div class="section-title">
+    <span id="secCurvesTitle">Curves</span>
+    <button class="add-curve-btn" id="addCurveBtn" onclick="addCurve()">+ New Graph Curve</button>
+  </div>
+  <div class="grid-curves" id="curvesGrid"></div>
+
+  <div class="modal-backdrop" id="sensorModal">
+    <div class="modal sensor-modal">
+      <div class="sensor-header">
+        <span>⚙</span>
+        <span id="sensorModalTitle">Sensor settings</span>
+      </div>
+      <div class="sensor-cols">
+        <div>
+          <span class="sensor-group-title">LibreHardwareMonitor</span>
+          <label class="chk-row"><input type="checkbox" id="cfgMotherboard" /> Motherboard / Embedded EC</label>
+          <label class="chk-row"><input type="checkbox" id="cfgCpu" /> CPU</label>
+          <label class="chk-row"><input type="checkbox" id="cfgGpu" /> GPU (NVAPI / AMD ADLX)</label>
+          <div style="display:flex;align-items:center;flex-wrap:wrap">
+            <label class="chk-row"><input type="checkbox" id="cfgStorage" /> Storage (HDD / NVMe)</label>
+            <div class="interval-box">
+              <span id="lblUpdateInterval">Update interval</span>
+              <div class="interval-ctrl">
+                <span id="cfgIntervalText">15 sec</span>
+                <button type="button" class="step-btn" onclick="stepStorageInterval(5)">+</button>
+                <button type="button" class="step-btn" onclick="stepStorageInterval(-5)">-</button>
+              </div>
+            </div>
+          </div>
+          <label class="chk-row indent"><input type="checkbox" id="cfgExcludeUsb" /> Exclude USB Storage</label>
+          <label class="chk-row"><input type="checkbox" id="cfgController" /> Controller (various third parties)</label>
+          <label class="chk-row"><input type="checkbox" id="cfgMemory" /> Memory (RAM SPD)</label>
+          <label class="chk-row"><input type="checkbox" id="cfgPsu" /> PSU (Corsair / Digital PSU)</label>
+          <label class="chk-row"><input type="checkbox" id="cfgBattery" /> Battery</label>
+        </div>
+
+        <div>
+          <span class="sensor-group-title" id="lblHudPrimaryTitle">HUD & Topbar Primary Sensors</span>
+          <div class="pref-select-group">
+            <label id="lblPrimaryGpu">Primary GPU (for HUD & Summary)</label>
+            <select id="cfgPreferredGpu">
+              <option value="">Auto-detect best GPU</option>
+            </select>
+          </div>
+          <div class="pref-select-group">
+            <label id="lblPrimaryStorage">Primary Storage Drive (HDD / SSD)</label>
+            <select id="cfgPreferredStorage">
+              <option value="">Auto-detect highest temp drive</option>
+            </select>
+          </div>
+          <div id="adminStatusNote" style="font-size:12px;color:#94a3b8;line-height:1.45;margin-top:12px;background:#1b1e22;padding:10px;border-radius:8px;">
+            Checking Administrator privileges...
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" id="sensorCancelBtn" onclick="closeSensorSettings()">Cancel</button>
+        <button class="btn-ok" id="sensorOkBtn" onclick="saveSensorSettings()">Ok</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal">
+      <div class="modal-top">
+        <input class="modal-name" id="edName" />
+        <span id="editorHint" style="font-size:12px;color:#94a3b8">Click to add · Drag to adjust · Right-click to remove</span>
+      </div>
+      <canvas id="editorCanvas" width="670" height="340"></canvas>
+      <div class="modal-footer" style="justify-content:space-between">
+        <div id="edPointInfo" style="font-size:13px;color:#e2e8f0">Selected Point: --</div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-cancel" id="editorCancelBtn" onclick="closeEditor()">Cancel</button>
+          <button class="btn-ok" id="editorOkBtn" onclick="saveEditor()">Ok</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const I18N = {
+    en: {
+      startWithWin: 'Start with Windows',
+      sensorSettings: 'Sensor settings',
+      diagnostics: 'Diagnostics',
+      pawnInstalling: 'Downloading & installing PawnIO...',
+      pawnNotInstalled: 'PawnIO: Not installed (Click to install)',
+      hudPin: 'HUD Pin',
+      toggleHud: 'Show / Hide HUD',
+      exitApp: 'Exit',
+      exitTitle: 'Exit application',
+      controls: 'Controls',
+      curves: 'Curves',
+      newCurve: '+ New Graph Curve',
+      readingSensors: 'Reading hardware sensors...',
+      connectingLhm: 'Connecting to LibreHardwareMonitor (PawnIO)...',
+      noPwmFans: 'No PWM fan control channels detected. Check <strong>Motherboard</strong> in <strong>⚙ Sensor settings</strong> and verify <strong>PawnIO Driver</strong> is installed.',
+      selectCurve: 'Select a curve',
+      softControlled: 'Software Controlled',
+      biosAuto: 'BIOS / Auto',
+      tempSource: 'Temperature source',
+      deleteCurveTitle: 'Delete curve',
+      edit: 'Edit',
+      noRpmSensor: 'No RPM sensor',
+      waitingSensors: 'Waiting for sensors...',
+      summaryFmt: (pwm, rpm, gpu, disk) => `Detected ${pwm} PWM channels · ${rpm} RPM sensors · ${gpu} GPU · ${disk} drives`,
+      updateInterval: 'Update interval',
+      hudPrimaryTitle: 'HUD & Topbar Primary Sensors',
+      primaryGpu: 'Primary GPU (for HUD & Summary)',
+      primaryStorage: 'Primary Storage Drive (HDD / SSD)',
+      autoGpu: (n) => `Auto-detect best GPU (${n} detected)`,
+      autoStorage: (n) => `Auto-detect highest temp drive (${n} detected)`,
+      adminOk: (g, d) => `<span style="color:#86efac;font-weight:600">✓ Running as Administrator</span> — SMART HDD/NVMe & GPU sensor access unlocked.<br/>Detected: <b>${g} GPU</b>, <b>${d} drives</b>.`,
+      adminWarn: `<span style="color:#fca5a5;font-weight:600">⚠ Not running as Administrator</span> — Windows blocks HDD SMART and some GPU sensors. Restart as Administrator.`,
+      cancel: 'Cancel',
+      ok: 'Ok',
+      editorHint: 'Click to add · Drag to adjust · Right-click to remove',
+      selectedPoint: 'Selected Point'
+    },
+    vi: {
+      startWithWin: 'Khởi động cùng Win',
+      sensorSettings: 'Cài đặt cảm biến',
+      diagnostics: 'Chẩn đoán',
+      pawnInstalling: 'Đang tải & cài đặt PawnIO...',
+      pawnNotInstalled: 'PawnIO: Chưa cài (Bấm để cài)',
+      hudPin: 'Ghim HUD',
+      toggleHud: 'Ẩn / Hiện HUD',
+      exitApp: 'Thoát',
+      exitTitle: 'Thoát hẳn ứng dụng',
+      controls: 'Điều khiển quạt',
+      curves: 'Biểu đồ nhiệt (Curves)',
+      newCurve: '+ Thêm biểu đồ mới',
+      readingSensors: 'Đang đọc cảm biến phần cứng...',
+      connectingLhm: 'Đang kết nối LibreHardwareMonitor (PawnIO)...',
+      noPwmFans: 'Chưa thấy kênh điều khiển quạt PWM. Hãy kiểm tra mục <strong>Motherboard</strong> trong <strong>⚙ Cài đặt cảm biến</strong> và đảm bảo <strong>PawnIO Driver</strong> đã cài đặt.',
+      selectCurve: 'Chọn biểu đồ',
+      softControlled: 'Phần mềm điều khiển',
+      biosAuto: 'BIOS / Tự động',
+      tempSource: 'Nguồn cảm biến nhiệt',
+      deleteCurveTitle: 'Xóa biểu đồ',
+      edit: 'Chỉnh sửa',
+      noRpmSensor: 'Không có cảm biến RPM',
+      waitingSensors: 'Đang chờ cảm biến...',
+      summaryFmt: (pwm, rpm, gpu, disk) => `Phát hiện ${pwm} kênh PWM · ${rpm} cảm biến RPM · ${gpu} GPU · ${disk} ổ cứng`,
+      updateInterval: 'Chu kỳ cập nhật',
+      hudPrimaryTitle: 'Cảm biến chính cho HUD & Thanh trên',
+      primaryGpu: 'GPU chính (cho HUD & Tóm tắt)',
+      primaryStorage: 'Ổ cứng chính (HDD / SSD)',
+      autoGpu: (n) => `Tự động chọn GPU tốt nhất (phát hiện ${n})`,
+      autoStorage: (n) => `Tự động chọn ổ nhiệt độ cao nhất (phát hiện ${n})`,
+      adminOk: (g, d) => `<span style="color:#86efac;font-weight:600">✓ Đang chạy quyền Administrator</span> — Đã mở khóa truy cập SMART HDD/NVMe & GPU.<br/>Phát hiện: <b>${g} GPU</b>, <b>${d} ổ cứng</b>.`,
+      adminWarn: `<span style="color:#fca5a5;font-weight:600">⚠ Chưa chạy quyền Administrator</span> — Windows sẽ chặn đọc SMART ổ cứng HDD và một số cảm biến GPU. Hãy chạy lại bằng quyền Admin.`,
+      cancel: 'Hủy',
+      ok: 'Lưu',
+      editorHint: 'Click thêm điểm · Kéo chỉnh · Chuột phải xóa',
+      selectedPoint: 'Điểm đang chọn'
+    }
+  };
+
+  function tr() {
+    return I18N[state.language] || I18N.en;
+  }
+
+  const state = {
+    language: 'en',
+    autoStart: false,
+    hudTopMost: true,
+    isAdmin: false,
+    pawnInstalled: false,
+    installingPawn: false,
+    sensorConfig: {
+      motherboard: true,
+      cpu: true,
+      gpu: true,
+      storage: true,
+      excludeUsbStorage: true,
+      storageIntervalSec: 15,
+      controller: true,
+      memory: true,
+      psu: true,
+      battery: false,
+      preferredGpuId: '',
+      preferredStorageId: ''
+    },
+    draftIntervalSec: 15,
+    gpuDevices: [],
+    storageDrives: [],
+    tempSensors: [],
+    fanControls: [],
+    fanSpeeds: [],
+    fanAssignments: {},
+    curves: [
+      { id: 'curve_cpu', name: 'CPU', sourceMatch: 'Cpu', sourceId: '', pts: [[35, 25], [50, 40], [75, 80], [90, 100]] },
+      { id: 'curve_gpu', name: 'GPU', sourceMatch: 'Gpu', sourceId: '', pts: [[35, 30], [55, 45], [78, 85], [88, 100]] },
+      { id: 'curve_hdd', name: 'HDD', sourceMatch: 'Storage', sourceId: '', pts: [[30, 30], [40, 50], [48, 80], [55, 100]] }
+    ],
+    lastStructureSig: '',
+    editingCurveId: null,
+    draftPts: [],
+    selectedPtIdx: 0,
+    draggingPtIdx: -1
+  };
+
+  function postHost(msg) {
+    window.chrome?.webview?.postMessage(msg);
+  }
+
+  let saveUiTimer = null;
+  function persistUiState() {
+    clearTimeout(saveUiTimer);
+    saveUiTimer = setTimeout(() => {
+      postHost({
+        type: 'saveUiState',
+        fanAssignments: state.fanAssignments,
+        curves: state.curves,
+        hudTopMost: state.hudTopMost,
+        language: state.language
+      });
+    }, 200);
+  }
+
+  function applyLanguageToStaticUI() {
+    const t = tr();
+    document.documentElement.lang = state.language;
+    document.getElementById('langEnBtn')?.classList.toggle('active', state.language === 'en');
+    document.getElementById('langViBtn')?.classList.toggle('active', state.language === 'vi');
+
+    updateAutoStartBtn();
+    document.getElementById('sensorSettingsBtn').textContent = `⚙ ${t.sensorSettings}`;
+    document.getElementById('diagBtn').textContent = `🔍 ${t.diagnostics}`;
+
+    const pinBtn = document.getElementById('mainPinBtn');
+    pinBtn.textContent = `${t.hudPin}: ${state.hudTopMost ? 'ON' : 'OFF'}`;
+    pinBtn.classList.toggle('active', state.hudTopMost);
+
+    document.getElementById('toggleHudBtn').textContent = t.toggleHud;
+    const exitBtn = document.getElementById('exitAppBtn');
+    exitBtn.textContent = `✕ ${t.exitApp}`;
+    exitBtn.title = t.exitTitle;
+
+    document.getElementById('secControlsTitle').textContent = t.controls;
+    document.getElementById('secCurvesTitle').textContent = t.curves;
+    document.getElementById('addCurveBtn').textContent = t.newCurve;
+
+    const loadBanner = document.getElementById('emptyLoadingBanner');
+    if (loadBanner) loadBanner.textContent = t.connectingLhm;
+
+    document.getElementById('sensorModalTitle').textContent = t.sensorSettings;
+    document.getElementById('lblUpdateInterval').textContent = t.updateInterval;
+    document.getElementById('lblHudPrimaryTitle').textContent = t.hudPrimaryTitle;
+    document.getElementById('lblPrimaryGpu').textContent = t.primaryGpu;
+    document.getElementById('lblPrimaryStorage').textContent = t.primaryStorage;
+    document.getElementById('sensorCancelBtn').textContent = t.cancel;
+    document.getElementById('sensorOkBtn').textContent = t.ok;
+
+    document.getElementById('editorHint').textContent = t.editorHint;
+    document.getElementById('editorCancelBtn').textContent = t.cancel;
+    document.getElementById('editorOkBtn').textContent = t.ok;
+
+    const pawnBtn = document.getElementById('pawnBtn');
+    if (pawnBtn && !state.pawnInstalled && !state.installingPawn) {
+      pawnBtn.textContent = `⚠ ${t.pawnNotInstalled}`;
+    } else if (pawnBtn && state.installingPawn) {
+      pawnBtn.textContent = `⏳ ${t.pawnInstalling}`;
+    }
+  }
+
+  window.setLanguage = (lang) => {
+    const normalized = lang === 'vi' ? 'vi' : 'en';
+    if (state.language === normalized) return;
+    state.language = normalized;
+    applyLanguageToStaticUI();
+    rebuildDOM();
+    updateLiveValues();
+    postHost({ type: 'setLanguage', lang: normalized });
+  };
+
+  function updateAutoStartBtn() {
+    const btn = document.getElementById('autoStartBtn');
+    if (!btn) return;
+    btn.textContent = `🚀 ${tr().startWithWin}: ${state.autoStart ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active', state.autoStart);
+  }
+
+  window.toggleAutoStart = () => {
+    const target = !state.autoStart;
+    postHost({ type: 'setAutoStart', value: target });
+  };
+
+  window.openSensorSettings = () => {
+    const t = tr();
+    const c = state.sensorConfig;
+    document.getElementById('cfgMotherboard').checked = !!c.motherboard;
+    document.getElementById('cfgCpu').checked = !!c.cpu;
+    document.getElementById('cfgGpu').checked = !!c.gpu;
+    document.getElementById('cfgStorage').checked = !!c.storage;
+    document.getElementById('cfgExcludeUsb').checked = !!c.excludeUsbStorage;
+    document.getElementById('cfgController').checked = !!c.controller;
+    document.getElementById('cfgMemory').checked = !!c.memory;
+    document.getElementById('cfgPsu').checked = !!c.psu;
+    document.getElementById('cfgBattery').checked = !!c.battery;
+
+    state.draftIntervalSec = c.storageIntervalSec || 15;
+    document.getElementById('cfgIntervalText').textContent = `${state.draftIntervalSec} sec`;
+
+    const gpuSel = document.getElementById('cfgPreferredGpu');
+    gpuSel.innerHTML = `<option value="">${t.autoGpu(state.gpuDevices.length)}</option>` +
+      state.gpuDevices.map(g => `<option value="${g.id}" ${c.preferredGpuId === g.id ? 'selected' : ''}>${g.name} (${g.temp}°C)</option>`).join('');
+
+    const stSel = document.getElementById('cfgPreferredStorage');
+    stSel.innerHTML = `<option value="">${t.autoStorage(state.storageDrives.length)}</option>` +
+      state.storageDrives.map(d => `<option value="${d.id}" ${c.preferredStorageId === d.id ? 'selected' : ''}>${d.name} (${d.temp}°C)</option>`).join('');
+
+    const adminNote = document.getElementById('adminStatusNote');
+    adminNote.innerHTML = state.isAdmin
+      ? t.adminOk(state.gpuDevices.length, state.storageDrives.length)
+      : t.adminWarn;
+
+    document.getElementById('sensorModal').classList.add('open');
+  };
+
+  window.closeSensorSettings = () => {
+    document.getElementById('sensorModal').classList.remove('open');
+  };
+
+  window.stepStorageInterval = (delta) => {
+    state.draftIntervalSec = Math.max(1, Math.min(300, state.draftIntervalSec + delta));
+    document.getElementById('cfgIntervalText').textContent = `${state.draftIntervalSec} sec`;
+  };
+
+  window.saveSensorSettings = () => {
+    const newCfg = {
+      motherboard: document.getElementById('cfgMotherboard').checked,
+      cpu: document.getElementById('cfgCpu').checked,
+      gpu: document.getElementById('cfgGpu').checked,
+      storage: document.getElementById('cfgStorage').checked,
+      excludeUsbStorage: document.getElementById('cfgExcludeUsb').checked,
+      storageIntervalSec: state.draftIntervalSec,
+      controller: document.getElementById('cfgController').checked,
+      memory: document.getElementById('cfgMemory').checked,
+      psu: document.getElementById('cfgPsu').checked,
+      battery: document.getElementById('cfgBattery').checked,
+      preferredGpuId: document.getElementById('cfgPreferredGpu').value,
+      preferredStorageId: document.getElementById('cfgPreferredStorage').value
+    };
+    state.sensorConfig = newCfg;
+    postHost({ type: 'saveSensorSettings', config: newCfg });
+    closeSensorSettings();
+  };
+
+  window.installPawnIo = () => {
+    if (state.pawnInstalled || state.installingPawn) return;
+    state.installingPawn = true;
+    const btn = document.getElementById('pawnBtn');
+    btn.textContent = `⏳ ${tr().pawnInstalling}`;
+    postHost({ type: 'installPawnIo' });
+  };
+
+  function updatePawnBadge(pawn) {
+    if (!pawn) return;
+    state.pawnInstalled = Boolean(pawn.installed);
+    const btn = document.getElementById('pawnBtn');
+    if (state.installingPawn) return;
+
+    if (pawn.installed) {
+      btn.classList.add('ok');
+      btn.textContent = `✓ PawnIO: Active ${pawn.version ? '(' + pawn.version + ')' : ''}`;
+    } else {
+      btn.classList.remove('ok');
+      btn.textContent = `⚠ ${tr().pawnNotInstalled}`;
+    }
+  }
+
+  window.toggleHudTopMost = () => {
+    state.hudTopMost = !state.hudTopMost;
+    const btn = document.getElementById('mainPinBtn');
+    btn.textContent = `${tr().hudPin}: ${state.hudTopMost ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('active', state.hudTopMost);
+    postHost({ type: 'setHudTopMost', value: state.hudTopMost });
+  };
+
+  window.toggleFloatingHud = () => postHost({ type: 'toggleHud' });
+
+  function evalCurve(pts, temp) {
+    if (!pts || pts.length === 0) return 50;
+    const sorted = [...pts].sort((a, b) => a[0] - b[0]);
+    if (temp <= sorted[0][0]) return sorted[0][1];
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const [x1, y1] = sorted[i], [x2, y2] = sorted[i + 1];
+      if (temp >= x1 && temp <= x2) {
+        return Math.round((y1 + ((temp - x1) / Math.max(0.1, x2 - x1)) * (y2 - y1)) * 10) / 10;
+      }
+    }
+    return sorted[sorted.length - 1][1];
+  }
+
+  function getSensorTemp(curve) {
+    if (curve.sourceId) {
+      const found = state.tempSensors.find(s => s.id === curve.sourceId);
+      if (found) return found.value;
+    }
+    const auto = state.tempSensors.find(s =>
+      s.hardwareType.toLowerCase().includes(curve.sourceMatch.toLowerCase())
+    ) || state.tempSensors[0];
+    if (auto && !curve.sourceId) curve.sourceId = auto.id;
+    return auto ? auto.value : null;
+  }
+
+  function applyRealHardwareCurves() {
+    state.fanControls.forEach((ctrl, idx) => {
+      if (!state.fanAssignments[ctrl.id]) {
+        const matchedRpm = state.fanSpeeds.find(r => r.hardware === ctrl.hardware && r.index === ctrl.index)
+          || state.fanSpeeds[idx];
+        state.fanAssignments[ctrl.id] = {
+          enabled: false,
+          curveId: state.curves[0]?.id || '',
+          rpmId: matchedRpm ? matchedRpm.id : ''
+        };
+      } else {
+        const existing = state.fanAssignments[ctrl.id];
+        if (!existing.rpmId) {
+          const matchedRpm = state.fanSpeeds.find(r => r.hardware === ctrl.hardware && r.index === ctrl.index)
+            || state.fanSpeeds[idx];
+          if (matchedRpm) existing.rpmId = matchedRpm.id;
+        }
+      }
+      const cfg = state.fanAssignments[ctrl.id];
+      if (cfg.enabled) {
+        const curve = state.curves.find(c => c.id === cfg.curveId);
+        const temp = curve ? getSensorTemp(curve) : null;
+        if (curve && temp !== null) {
+          postHost({ type: 'setFanPwm', id: ctrl.id, pwm: evalCurve(curve.pts, temp) });
+        }
+      }
+    });
+  }
+
+  window.toggleFanControl = (controlId) => {
+    const cfg = state.fanAssignments[controlId];
+    if (!cfg) return;
+    cfg.enabled = !cfg.enabled;
+    if (!cfg.enabled) postHost({ type: 'resetFanDefault', id: controlId });
+    else applyRealHardwareCurves();
+    persistUiState();
+    rebuildDOM();
+    updateLiveValues();
+  };
+
+  window.changeFanCurve = (controlId, curveId) => {
+    if (state.fanAssignments[controlId]) {
+      state.fanAssignments[controlId].curveId = curveId;
+      applyRealHardwareCurves();
+      persistUiState();
+      updateLiveValues();
+    }
+  };
+
+  window.changeCurveSource = (curveId, sensorId) => {
+    const c = state.curves.find(x => x.id === curveId);
+    if (c) {
+      c.sourceId = sensorId;
+      applyRealHardwareCurves();
+      persistUiState();
+      updateLiveValues();
+    }
+  };
+
+  window.renameCurve = (curveId, newName) => {
+    const c = state.curves.find(x => x.id === curveId);
+    if (c) {
+      c.name = newName;
+      document.querySelectorAll(`select[data-fan-select] option[value="${curveId}"]`).forEach(opt => {
+        opt.textContent = newName;
+      });
+      persistUiState();
+    }
+  };
+
+  window.deleteCurve = (curveId) => {
+    if (state.curves.length <= 1) return;
+    state.curves = state.curves.filter(c => c.id !== curveId);
+    persistUiState();
+    rebuildDOM();
+    updateLiveValues();
+  };
+
+  window.addCurve = () => {
+    const id = 'curve_' + Date.now();
+    state.curves.push({
+      id,
+      name: `Custom Curve ${state.curves.length + 1}`,
+      sourceMatch: 'Cpu',
+      sourceId: state.tempSensors[0]?.id || '',
+      pts: [[30, 20], [55, 50], [80, 100]]
+    });
+    persistUiState();
+    rebuildDOM();
+    updateLiveValues();
+  };
+
+  function buildGroupedSensorOptions(selectedId) {
+    if (state.tempSensors.length === 0) {
+      return `<option value="">${tr().waitingSensors}</option>`;
+    }
+    const order = ['Storage (HDD / SSD)', 'GPU', 'CPU', 'Motherboard / Other'];
+    let html = '';
+    for (const grp of order) {
+      const items = state.tempSensors.filter(s => (s.group || 'Motherboard / Other') === grp);
+      if (items.length === 0) continue;
+      html += `<optgroup label="── ${grp} ──">`;
+      html += items.map(s =>
+        `<option value="${s.id}" ${selectedId === s.id ? 'selected' : ''}>${s.value} °C - ${s.label}</option>`
+      ).join('');
+      html += `</optgroup>`;
+    }
+    return html;
+  }
+
+  function rebuildDOM() {
+    const t = tr();
+    const cg = document.getElementById('controlsGrid');
+    if (state.fanControls.length === 0) {
+      cg.innerHTML = `<div class="empty-banner">${t.noPwmFans}</div>`;
+    } else {
+      cg.innerHTML = state.fanControls.map(ctrl => {
+        const cfg = state.fanAssignments[ctrl.id] || { enabled: false, curveId: '', rpmId: '' };
+        const escapedId = ctrl.id.replace(/\\/g, '\\\\').replace(/'/g, '\\\'');
+        return `
+          <div class="fan-wrapper">
+            <div class="fan-card ${cfg.enabled ? '' : 'idle'}">
+              <div class="fan-top">
+                <span>🌀</span>
+                <span class="fan-name" title="${ctrl.name}">${ctrl.name}</span>
+              </div>
+              <div class="fan-mid">
+                <div class="toggle ${cfg.enabled ? 'on' : ''}" onclick="toggleFanControl('${escapedId}')"></div>
+                <div class="select-box">
+                  <span class="select-label">${t.selectCurve}</span>
+                  <select data-fan-select="1" onchange="changeFanCurve('${escapedId}', this.value)">
+                    ${state.curves.map(c => `<option value="${c.id}" ${cfg.curveId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="fan-bot">
+                <span data-pwm="${ctrl.id}">${ctrl.pwm} %</span>
+                <span data-rpm="${ctrl.id}">-- RPM</span>
+              </div>
+            </div>
+            <div class="fan-badge">${cfg.enabled ? t.softControlled : t.biosAuto}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const cvg = document.getElementById('curvesGrid');
+    cvg.innerHTML = state.curves.map(c => {
+      const safeName = String(c.name ?? '').replace(/"/g, '&quot;');
+      const safePts = Array.isArray(c.pts) ? c.pts : [[35, 25], [55, 50], [80, 100]];
+      c.pts = safePts;
+      return `
+      <div class="curve-card">
+        <div class="curve-head">
+          <div class="curve-title-row">
+            <span>📈</span>
+            <input class="curve-title-input" value="${safeName}" oninput="renameCurve('${c.id}', this.value)" />
+            <button class="del-curve-btn" title="${t.deleteCurveTitle}" onclick="deleteCurve('${c.id}')">⋮</button>
+          </div>
+          <span class="select-label">${t.tempSource}</span>
+          <select data-curve-source="${c.id}" onchange="changeCurveSource('${c.id}', this.value)">
+            ${buildGroupedSensorOptions(c.sourceId)}
+          </select>
+        </div>
+        <div class="curve-stat-row">
+          <strong style="font-size:15px" data-curve-pct="${c.id}">- %</strong>
+          <button class="edit-btn" onclick="openEditor('${c.id}')">${t.edit}</button>
+        </div>
+        <canvas class="mini-curve" id="mini_${c.id}" width="290" height="72"></canvas>
+      </div>
+    `;
+    }).join('');
+  }
+
+  function updateLiveValues() {
+    const t = tr();
+    document.getElementById('fanCountLabel').textContent =
+      t.summaryFmt(state.fanControls.length, state.fanSpeeds.length, state.gpuDevices.length, state.storageDrives.length);
+
+    state.fanControls.forEach(ctrl => {
+      const cfg = state.fanAssignments[ctrl.id];
+      const pwmEl = document.querySelector(`[data-pwm="${CSS.escape(ctrl.id)}"]`);
+      if (pwmEl) pwmEl.textContent = `${ctrl.pwm} %`;
+
+      const rpmEl = document.querySelector(`[data-rpm="${CSS.escape(ctrl.id)}"]`);
+      if (rpmEl && cfg) {
+        const rpmSensor = state.fanSpeeds.find(r => r.id === cfg.rpmId);
+        rpmEl.textContent = rpmSensor ? `${rpmSensor.rpm} RPM` : t.noRpmSensor;
+      }
+    });
+
+    const sensorMap = new Map(state.tempSensors.map(s => [s.id, s]));
+    document.querySelectorAll('select[data-curve-source] option').forEach(opt => {
+      const s = sensorMap.get(opt.value);
+      if (s) opt.textContent = `${s.value} °C - ${s.label}`;
+    });
+
+    state.curves.forEach(c => {
+      const temp = getSensorTemp(c);
+      const pctEl = document.querySelector(`[data-curve-pct="${c.id}"]`);
+      if (pctEl) {
+        pctEl.textContent = temp !== null ? `${evalCurve(c.pts, temp)} %` : '- %';
+      }
+      drawMiniCurve(c);
+    });
+  }
+
+  function drawMiniCurve(c) {
+    const canvas = document.getElementById('mini_' + c.id);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const rawPts = Array.isArray(c.pts) && c.pts.length > 0 ? c.pts : [[35, 25], [80, 100]];
+    const pts = [...rawPts].sort((a, b) => a[0] - b[0]);
+    const toX = t => (Math.max(0, Math.min(110, t)) / 110) * w;
+    const toY = p => h - (Math.max(0, Math.min(100, p)) / 100) * (h - 12) - 4;
+
+    ctx.beginPath();
+    pts.forEach(([t, p], i) => {
+      const x = toX(t), y = toY(p);
+      if (i === 0) ctx.moveTo(0, y);
+      else ctx.lineTo(x, y);
+      if (i === pts.length - 1) ctx.lineTo(w, y);
+    });
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.02)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    const curTemp = getSensorTemp(c);
+    if (curTemp !== null) {
+      const curPct = evalCurve(pts, curTemp);
+      ctx.beginPath();
+      ctx.arc(toX(curTemp), toY(curPct), 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#a2e600';
+      ctx.fill();
+    }
+  }
+
+  window.openEditor = (curveId) => {
+    const c = state.curves.find(x => x.id === curveId);
+    if (!c) return;
+    state.editingCurveId = curveId;
+    state.draftPts = c.pts.map(p => [...p]);
+    state.selectedPtIdx = 0;
+    document.getElementById('edName').value = c.name;
+    document.getElementById('editorModal').classList.add('open');
+    drawEditor();
+  };
+
+  window.closeEditor = () => {
+    document.getElementById('editorModal').classList.remove('open');
+    state.editingCurveId = null;
+  };
+
+  window.saveEditor = () => {
+    const c = state.curves.find(x => x.id === state.editingCurveId);
+    if (c) {
+      c.name = document.getElementById('edName').value || c.name;
+      c.pts = [...state.draftPts].sort((a, b) => a[0] - b[0]);
+      applyRealHardwareCurves();
+      persistUiState();
+    }
+    closeEditor();
+    rebuildDOM();
+    updateLiveValues();
+  };
+
+  function drawEditor() {
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const padL = 36, padR = 14, padT = 14, padB = 26;
+    const gw = w - padL - padR, gh = h - padT - padB;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px Segoe UI';
+    for (let y = 0; y <= 100; y += 10) {
+      const py = padT + gh - (y / 100) * gh;
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gw, py); ctx.stroke();
+      ctx.fillText(y === 100 ? '100%' : String(y), 4, py + 4);
+    }
+    for (let x = 0; x <= 110; x += 10) {
+      const px = padL + (x / 110) * gw;
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + gh); ctx.stroke();
+      ctx.fillText(x === 110 ? '110°C' : String(x), px - 8, h - 6);
+    }
+
+    const pts = [...state.draftPts].sort((a, b) => a[0] - b[0]);
+    const toPx = t => padL + (t / 110) * gw;
+    const toPy = p => padT + gh - (p / 100) * gh;
+
+    ctx.beginPath();
+    pts.forEach(([t, p], i) => {
+      const x = toPx(t), y = toPy(p);
+      if (i === 0) ctx.moveTo(padL, y);
+      else ctx.lineTo(x, y);
+      if (i === pts.length - 1) ctx.lineTo(padL + gw, y);
+    });
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    pts.forEach(([t, p], i) => {
+      ctx.beginPath();
+      ctx.arc(toPx(t), toPy(p), i === state.selectedPtIdx ? 7 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#a2e600';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    const sel = pts[state.selectedPtIdx] || pts[0];
+    if (sel) {
+      document.getElementById('edPointInfo').textContent = `${tr().selectedPoint}: ${sel[0]} °C  →  ${sel[1]} %`;
+    }
+  }
+
+  const edCanvas = document.getElementById('editorCanvas');
+  edCanvas.addEventListener('mousedown', (e) => {
+    const rect = edCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (edCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (edCanvas.height / rect.height);
+    const padL = 36, padR = 14, padT = 14, padB = 26;
+    const gw = edCanvas.width - padL - padR, gh = edCanvas.height - padT - padB;
+
+    const hitIdx = state.draftPts.findIndex(([t, p]) => {
+      const px = padL + (t / 110) * gw;
+      const py = padT + gh - (p / 100) * gh;
+      return Math.hypot(mx - px, my - py) < 12;
+    });
+
+    if (e.button === 2 && hitIdx !== -1 && state.draftPts.length > 2) {
+      state.draftPts.splice(hitIdx, 1);
+      state.selectedPtIdx = 0;
+      drawEditor();
+      return;
+    }
+
+    if (hitIdx !== -1) {
+      state.selectedPtIdx = hitIdx;
+      state.draggingPtIdx = hitIdx;
+    } else {
+      const t = Math.round(Math.max(0, Math.min(110, ((mx - padL) / gw) * 110)));
+      const p = Math.round(Math.max(0, Math.min(100, ((padT + gh - my) / gh) * 100)));
+      state.draftPts.push([t, p]);
+      state.draftPts.sort((a, b) => a[0] - b[0]);
+      state.selectedPtIdx = state.draftPts.findIndex(pt => pt[0] === t && pt[1] === p);
+      state.draggingPtIdx = state.selectedPtIdx;
+    }
+    drawEditor();
+  });
+
+  edCanvas.addEventListener('mousemove', (e) => {
+    if (state.draggingPtIdx === -1) return;
+    const rect = edCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (edCanvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (edCanvas.height / rect.height);
+    const padL = 36, padR = 14, padT = 14, padB = 26;
+    const gw = edCanvas.width - padL - padR, gh = edCanvas.height - padT - padB;
+    const t = Math.round(Math.max(0, Math.min(110, ((mx - padL) / gw) * 110)));
+    const p = Math.round(Math.max(0, Math.min(100, ((padT + gh - my) / gh) * 100)));
+    state.draftPts[state.draggingPtIdx] = [t, p];
+    drawEditor();
+  });
+
+  window.addEventListener('mouseup', () => { state.draggingPtIdx = -1; });
+  edCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  window.chrome?.webview?.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (msg?.type === 'initState') {
+      state.language = msg.language === 'vi' ? 'vi' : 'en';
+      state.autoStart = Boolean(msg.autoStart);
+
+      if (typeof msg.hudTopMost === 'boolean') {
+        state.hudTopMost = msg.hudTopMost;
+      }
+      applyLanguageToStaticUI();
+
+      if (msg.fanAssignments && typeof msg.fanAssignments === 'object') {
+        const normalized = {};
+        for (const [k, v] of Object.entries(msg.fanAssignments)) {
+          if (!v || typeof v !== 'object') continue;
+          normalized[k] = {
+            enabled: Boolean(v.enabled ?? v.Enabled ?? false),
+            curveId: v.curveId ?? v.CurveId ?? (state.curves[0]?.id || ''),
+            rpmId: v.rpmId ?? v.RpmId ?? ''
+          };
+        }
+        state.fanAssignments = normalized;
+      }
+      if (Array.isArray(msg.curves) && msg.curves.length > 0) {
+        state.curves = msg.curves.map((c, i) => ({
+          id: c.id || c.Id || ('curve_' + (i + 1)),
+          name: (c.name ?? c.Name ?? ('Curve ' + (i + 1))),
+          sourceMatch: c.sourceMatch || c.SourceMatch || 'Cpu',
+          sourceId: c.sourceId || c.SourceId || '',
+          pts: Array.isArray(c.pts) ? c.pts : (Array.isArray(c.Pts) ? c.Pts : [[35, 25], [55, 50], [80, 100]])
+        }));
+      }
+      state.lastStructureSig = '';
+      rebuildDOM();
+      updateLiveValues();
+      return;
+    }
+    if (msg?.type === 'autoStartResult') {
+      state.autoStart = Boolean(msg.enabled);
+      updateAutoStartBtn();
+      if (!msg.ok && msg.message) alert(msg.message);
+      return;
+    }
+    if (msg?.type === 'pawnIoInstallResult') {
+      state.installingPawn = false;
+      alert(msg.message);
+      return;
+    }
+    if (msg?.type === 'telemetry' && msg.data) {
+      const d = msg.data;
+      state.isAdmin = Boolean(d.isAdmin);
+      updatePawnBadge(d.pawnIo);
+
+      if (d.sensorConfig) state.sensorConfig = d.sensorConfig;
+      state.gpuDevices = d.gpu?.devices || [];
+      state.storageDrives = d.disk?.drives || [];
+      state.tempSensors = d.tempSensors || [];
+      state.fanControls = d.fanControls || [];
+      state.fanSpeeds = d.fanSpeeds || [];
+
+      document.getElementById('cpuSummary').textContent = `${d.cpu.load}% · ${d.cpu.temp}°C · ${d.cpu.power}W · ${d.cpu.clock}GHz`;
+      document.getElementById('gpuSummary').textContent = `${d.gpu.load}% · ${d.gpu.temp}°C · ${d.gpu.vramUsed}/${d.gpu.vramTotal}GB · ${d.gpu.power}W`;
+      if (d.ram) {
+        document.getElementById('ramSummary').textContent = `${d.ram.load}% · ${d.ram.usedGB}/${d.ram.totalGB} GB`;
+      }
+      document.getElementById('netSummary').textContent = `↓ ${d.net.downMBs.toFixed(2)} / ↑ ${d.net.upMBs.toFixed(2)} MB/s`;
+      document.getElementById('diskSummary').textContent = `${d.disk.active}% · ${d.disk.temp > 0 ? d.disk.temp + '°C' : 'N/A'} · R ${d.disk.readMBs} / W ${d.disk.writeMBs} MB/s`;
+
+      applyRealHardwareCurves();
+
+      const sig = `${state.fanControls.map(f => f.id).join(',')}|${state.tempSensors.map(s => s.id).join(',')}|${state.curves.map(c => c.id).join(',')}`;
+      if (sig !== state.lastStructureSig) {
+        state.lastStructureSig = sig;
+        rebuildDOM();
+      }
+      updateLiveValues();
+    }
+  });
+</script>
+</body>
+</html>
